@@ -1,3 +1,6 @@
+# CI via de centrale herbruikbare workflows in boostuagency/ci-workflows.
+# node-ci kent geen matrix: de vroegere Node 20/22-matrix is nu twee jobs met een vaste versie.
+# node-version-file staat leeg, zodat een (latere) .nvmrc de gekozen versie niet overschrijft.
 name: CI
 
 on:
@@ -6,31 +9,33 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  node-20:
+    name: Node 20
+    uses: boostuagency/ci-workflows/.github/workflows/node-ci.yml@main
+    with:
+      node-version: "20"
+      node-version-file: ""
+      typecheck: true
+      test: true
+      build: true
 
-    strategy:
-      matrix:
-        node-version: [20, 22]
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Type check
-        run: npm run typecheck
-
-      - name: Test
-        run: npm test
-
-      - name: Build
-        run: npm run build
+  node-22:
+    name: Node 22
+    uses: boostuagency/ci-workflows/.github/workflows/node-ci.yml@main
+    with:
+      node-version: "22"
+      node-version-file: ""
+      typecheck: true
+      test: true
+      build: true
+      # npm audit staat (nog) uit: zod 3.x heeft een high-advisory (GHSA-mrhx-c7xc-m3w5) die alleen
+      # met de breaking upgrade naar zod 4 verdwijnt. Zet dit op true na die migratie.
+      npm-audit: false
